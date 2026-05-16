@@ -1,5 +1,19 @@
 __pycache__/
 *.pyc
+.ipynb_checkpoints/
+
+.env
+.env.*
+
+.cache/
+logs/
+runs/
+wandb/
+
+**/hf_cache/
+
+*.ckpt
+*.tmp
 
 artifacts_transformer/
 artifacts_500m_kb/
