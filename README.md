@@ -980,3 +980,50 @@ The point is understanding:
 - how representations evolve
 
 ---
+
+# ML Workshop Intelligence Cockpit
+
+The repository now includes a first-pass local research cockpit under `frontend/`.
+
+The cockpit is intentionally **snapshot-based**. It does not connect to the remote HPC server, does not call SSH, does not run Slurm commands, does not download checkpoints, and does not mutate the active training run.
+
+## Manual HPC sync convention
+
+Copy remote Slurm logs and metric snapshots into:
+
+```text
+hpc_sync/
+  arcticpenguin-<jobid>/
+    arcticpenguin-<jobid>.out
+    metrics.jsonl
+```
+
+Milestone 1 ingests only:
+
+- Slurm `.out` logs
+- transformer `metrics.jsonl`
+- repo-local notebook metadata
+- YAML/config file presence
+
+Use the parser directly:
+
+```bash
+python scripts/summarize_hpc_sync.py --sync-root hpc_sync
+python scripts/summarize_research_streams.py
+```
+
+Run the cockpit:
+
+```bash
+cd frontend
+npm run dev -- --hostname 127.0.0.1 --port 3027
+```
+
+The frontend shows the import ledger, latest known training state, loss/gradient trends, Slurm log metadata, post-run readiness, and the four ML Workshop research streams:
+
+- transformer systems
+- turbulence / scientific forecasting
+- MHD / hybrid PINN-style modeling
+- agentic scientific modeling
+
+Notebook summaries are metadata-only. The cockpit detects whether notebook outputs exist, but it does not ingest output payloads, checkpoint files, remote job state, or generated artifacts by default.
