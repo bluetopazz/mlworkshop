@@ -1,10 +1,14 @@
 import { getHpcSyncSummary, latestMetricRows, type HpcSyncSummary, type RunImport, type TrainingMetricRow } from "@/lib/hpcSync";
+import { BaseModelConsole } from "@/components/BaseModelConsole";
+import { ModelEvalWorkbench } from "@/components/ModelEvalWorkbench";
+import { getModelArtifactSummary } from "@/lib/modelArtifacts";
 import { getResearchStreamSummary, type ResearchStream, type ResearchStreamSummary } from "@/lib/researchStreams";
 
 export const dynamic = "force-dynamic";
 
 const readinessItems = [
-  "Confirm final checkpoint integrity before any qualitative testing.",
+  "Use the Base Model Registry smoke test before qualitative evaluation.",
+  "Recover the exact SentencePiece tokenizer before text prompt testing.",
   "Run broad educational, repo-science, systems LM, and instruction/reasoning eval slices.",
   "Capture representative generations before tuning prompts or post-training.",
   "Compare train/val curves and instability gaps against run notes.",
@@ -392,6 +396,7 @@ function ScientificAgentPanel({ stream }: { stream: ResearchStream | undefined }
 export default function Home() {
   const summary = getHpcSyncSummary();
   const streamSummary = getResearchStreamSummary();
+  const modelSummary = getModelArtifactSummary();
   const latest = summary.latestImport;
   const mhdStream = streamSummary.streams.find((stream) => stream.id === "mhd_hybrid_pinn");
   const agentStream = streamSummary.streams.find((stream) => stream.id === "scientific_modeling_agent");
@@ -400,6 +405,8 @@ export default function Home() {
     <main>
       <nav className="topNav" aria-label="ML Workshop cockpit navigation">
         <a href="#streams">Streams</a>
+        <a href="#base-model">Base Model</a>
+        <a href="#eval-workbench">Evals</a>
         <a href="#ledger">Ledger</a>
         <a href="#observatory">Observatory</a>
         <a href="#physics-ai">Physics-AI</a>
@@ -420,7 +427,8 @@ export default function Home() {
             <span>Manual HPC sync</span>
             <span>No SSH</span>
             <span>No job control</span>
-            <span>No checkpoint downloads</span>
+            <span>Manual checkpoint import</span>
+            <span>Bounded model tests</span>
           </div>
         </div>
         <aside className="heroInstrument">
@@ -432,12 +440,15 @@ export default function Home() {
             <div><dt>Last synced</dt><dd>{formatDate(latest?.sourceMtime)}</dd></div>
             <div><dt>Sync root</dt><dd>{summary.syncRoot}</dd></div>
             <div><dt>Research streams</dt><dd>{streamSummary.streams.length} registered</dd></div>
+            <div><dt>Base checkpoint</dt><dd>{modelSummary.artifacts[0]?.exists ? "Imported locally" : "Missing"}</dd></div>
           </dl>
           {summary.warnings.length > 0 ? <p className="warningText">{summary.warnings[0]}</p> : null}
         </aside>
       </section>
 
       <StreamMap summary={streamSummary} />
+      <BaseModelConsole summary={modelSummary} />
+      <ModelEvalWorkbench summary={modelSummary} />
       <RunLedger summary={summary} />
       <Observatory summary={summary} />
       <PhysicsAiObservatory streams={streamSummary.streams} />

@@ -17,3 +17,4 @@ wandb/
 
 artifacts_transformer/
 artifacts_500m_kb/
+artifacts/eval_runs/
