@@ -82,7 +82,7 @@ main {
   padding-bottom: 28px;
 }
 
-.heroCopy, .heroInstrument, .panel, .ledgerCard, .streamGrid article, .chartGrid article, .researchCard, .miniList {
+.heroCopy, .heroInstrument, .panel, .ledgerCard, .streamGrid article, .chartGrid article, .researchCard, .miniList, .modelCard {
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(245,239,225,0.085), rgba(245,239,225,0.045));
   box-shadow: 0 24px 90px rgba(0,0,0,0.28);
@@ -191,6 +191,9 @@ h3 { margin-bottom: 8px; font-size: 1.02rem; line-height: 1.25; }
 .stream-notebook_research_stream { color: var(--amber); border-color: rgba(240,161,91,.36); }
 .stream-prototype { color: var(--paper); border-color: rgba(245,239,225,.32); }
 .stream-needs_review { color: var(--danger); border-color: rgba(255,116,108,.45); }
+.model-ok { color: var(--ok); border-color: rgba(127,214,164,.35); }
+.model-risk { color: var(--danger); border-color: rgba(255,116,108,.45); }
+.model-warn { color: var(--amber); border-color: rgba(240,161,91,.42); }
 
 .panel {
   margin-top: 18px;
@@ -217,7 +220,7 @@ h3 { margin-bottom: 8px; font-size: 1.02rem; line-height: 1.25; }
 .metricGrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .streamGrid, .chartGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
-.ledgerCard, .streamGrid article, .chartGrid article, .metricTile, .emptyState, .alertBlock, .researchCard, .miniList {
+.ledgerCard, .streamGrid article, .chartGrid article, .metricTile, .emptyState, .alertBlock, .researchCard, .miniList, .modelCard {
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -306,6 +309,407 @@ dd {
   margin-top: 16px;
   padding-top: 16px;
   border-top: 1px solid var(--line);
+}
+
+.modelRegistryGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) repeat(2, minmax(260px, .9fr));
+  gap: 14px;
+}
+
+.modelCard {
+  background: rgba(0,0,0,.14);
+}
+
+.modelMetricGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.readinessRows {
+  display: grid;
+  gap: 10px;
+}
+
+.modelMetricGrid div,
+.readinessRows div {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(245,239,225,.04);
+}
+
+.modelMetricGrid span,
+.readinessRows span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--faint);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+
+.modelMetricGrid strong,
+.readinessRows strong {
+  display: block;
+  color: var(--paper);
+  font: 600 1.06rem/1.18 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.modelTestConsole {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  background: rgba(0,0,0,.14);
+}
+
+.modelTestConsole p {
+  margin: 0;
+  max-width: 860px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.modelTestConsole h3 {
+  margin-bottom: 8px;
+}
+
+.modelTestConsole button {
+  flex: 0 0 auto;
+  border: 1px solid rgba(255,90,31,.38);
+  border-radius: 999px;
+  padding: 12px 16px;
+  color: var(--paper);
+  background: rgba(255,90,31,.13);
+  font: 700 11px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, opacity 180ms ease;
+}
+
+.modelTestConsole button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255,90,31,.68);
+  background: rgba(255,90,31,.22);
+}
+
+.modelTestConsole button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.modelTestConsole button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+.testResultGrid {
+  display: grid;
+  grid-template-columns: minmax(240px, .65fr) minmax(0, 1.35fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.jsonBlock {
+  max-height: 360px;
+  overflow: auto;
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  background: rgba(0,0,0,.22);
+  color: var(--muted);
+  font: 11px/1.55 var(--font-mono);
+}
+
+.okText { color: var(--ok) !important; }
+.riskText { color: var(--danger) !important; }
+
+.dangerText {
+  margin: 14px 0 0;
+  color: var(--danger);
+  line-height: 1.55;
+}
+
+.evalWorkbenchGrid {
+  display: grid;
+  grid-template-columns: minmax(280px, .72fr) minmax(0, 1.28fr);
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.evalWorkbenchGrid.twoUp {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.evalControlPanel,
+.evalLabPanel {
+  min-width: 0;
+}
+
+.evalControls {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.evalControl {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) 64px;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 12px;
+  background: rgba(245,239,225,.04);
+}
+
+.evalControl span,
+.toggleControl span {
+  color: var(--faint);
+  font: 700 10px/1.2 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.evalControl strong {
+  color: var(--paper);
+  font: 700 11px/1 var(--font-mono);
+  text-align: right;
+}
+
+.evalControl input[type="range"] {
+  width: 100%;
+  accent-color: var(--signal);
+}
+
+.toggleControl {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(245,239,225,.04);
+}
+
+.toggleControl input {
+  accent-color: var(--signal);
+}
+
+.evalLabPanel textarea,
+.modelCard textarea,
+.evalTextInput {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  resize: vertical;
+  color: var(--paper);
+  background: rgba(0,0,0,.2);
+  font: 13px/1.55 var(--font-mono);
+  outline: none;
+  transition: border-color 180ms ease, background 180ms ease;
+}
+
+.evalTextInput {
+  margin-top: 10px;
+}
+
+.evalLabPanel textarea:focus,
+.modelCard textarea:focus,
+.evalTextInput:focus {
+  border-color: rgba(255,90,31,.5);
+  background: rgba(0,0,0,.28);
+}
+
+.evalButtonRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.evalButtonRow button {
+  border: 1px solid rgba(255,90,31,.36);
+  border-radius: 999px;
+  padding: 11px 14px;
+  color: var(--paper);
+  background: rgba(255,90,31,.11);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease, opacity 180ms ease;
+}
+
+.evalButtonRow button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255,90,31,.65);
+  background: rgba(255,90,31,.2);
+}
+
+.evalButtonRow button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+.evalOutput {
+  margin: 14px 0 0;
+  max-height: 360px;
+  overflow: auto;
+  white-space: pre-wrap;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 16px;
+  color: var(--paper);
+  background: rgba(0,0,0,.22);
+  font: 13px/1.65 var(--font-mono);
+}
+
+.evalUnavailable {
+  margin-top: 14px;
+  border: 1px dashed rgba(240,161,91,.36);
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(240,161,91,.07);
+}
+
+.evalUnavailable strong {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--amber);
+  font: 700 11px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.evalUnavailable p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.probabilityList {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+}
+
+.probabilityRow {
+  display: grid;
+  grid-template-columns: minmax(150px, .78fr) minmax(140px, 1fr) 66px;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  background: rgba(245,239,225,.035);
+}
+
+.probabilityRow span {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-right: 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--amber);
+  font: 700 10px/1 var(--font-mono);
+}
+
+.probabilityRow strong {
+  color: var(--paper);
+  font: 700 13px/1.2 var(--font-mono);
+}
+
+.probabilityRow code {
+  display: block;
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.probabilityTrack {
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(255,90,31,.18);
+  border-radius: 999px;
+  background: rgba(0,0,0,.24);
+}
+
+.probabilityTrack i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255,90,31,.48), rgba(240,161,91,.92));
+}
+
+.probabilityRow em {
+  color: var(--muted);
+  font: 700 11px/1 var(--font-mono);
+  text-align: right;
+  font-style: normal;
+}
+
+.probeList {
+  display: grid;
+  gap: 9px;
+  margin: 12px 0;
+}
+
+.probeList div {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 11px 12px;
+  background: rgba(245,239,225,.035);
+}
+
+.probeList span {
+  min-width: 0;
+  color: var(--muted);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.probeList strong {
+  flex: 0 0 auto;
+  color: var(--amber);
+  font: 700 11px/1.2 var(--font-mono);
+  text-transform: uppercase;
+}
+
+.evalResultList {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.evalResultCard {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(0,0,0,.13);
+}
+
+.evalDashboardMetrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .observatoryGrid {
@@ -484,7 +888,8 @@ dd {
   .hero, .twoColumn { grid-template-columns: 1fr; }
   .hero { min-height: auto; }
   .ledgerGrid, .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .observatoryGrid, .threeMiniColumns, .hybridLayout, .agentPanelGrid { grid-template-columns: 1fr; }
+  .observatoryGrid, .threeMiniColumns, .hybridLayout, .agentPanelGrid, .modelRegistryGrid, .testResultGrid, .evalWorkbenchGrid, .evalWorkbenchGrid.twoUp { grid-template-columns: 1fr; }
+  .modelTestConsole { align-items: flex-start; flex-direction: column; }
 }
 
 @media (max-width: 720px) {
@@ -493,7 +898,10 @@ dd {
   .heroCopy, .heroInstrument, .panel { border-radius: 20px; }
   .heroCopy { padding: 28px; min-height: 520px; }
   .panelHeader { display: grid; }
-  .ledgerGrid, .metricGrid, .streamGrid, .chartGrid, .observatoryGrid { grid-template-columns: 1fr; }
+  .ledgerGrid, .metricGrid, .streamGrid, .chartGrid, .observatoryGrid, .modelMetricGrid, .evalDashboardMetrics { grid-template-columns: 1fr; }
+  .evalControl { grid-template-columns: 1fr; }
+  .evalControl strong { text-align: left; }
+  .probabilityRow { grid-template-columns: 1fr; }
   h1 {
     font-size: clamp(2.65rem, 12.5vw, 3.85rem);
     line-height: .94;
