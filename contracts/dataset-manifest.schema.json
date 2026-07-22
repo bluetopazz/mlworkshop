@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mlworkshop.dev/contracts/dataset-manifest.schema.json",
+  "title": "ML Workshop dataset manifest",
+  "type": "object",
+  "required": ["dataset_id", "source", "revision", "license", "split", "files"],
+  "properties": {
+    "dataset_id": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "revision": {"type": "string", "minLength": 1},
+    "license": {"type": "string", "minLength": 1},
+    "split": {"type": "string", "minLength": 1},
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "bytes", "sha256"],
+        "properties": {
+          "path": {"type": "string"},
+          "bytes": {"type": "integer", "minimum": 0},
+          "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+        }
+      }
+    }
+  }
+}

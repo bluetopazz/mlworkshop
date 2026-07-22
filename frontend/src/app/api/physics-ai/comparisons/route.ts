@@ -1,4 +1,5 @@
 import { createPhysicsComparison, getPhysicsComparison, listPhysicsComparisons } from "@/lib/physicsAi";
+import { authorizeLocalMutation } from "@/lib/localMutation";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = authorizeLocalMutation(request);
+  if (denied) return denied;
   const payload = await request.json() as {
     datasetId?: string;
     primaryRunId?: string;

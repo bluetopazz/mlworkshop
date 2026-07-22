@@ -1,8 +1,11 @@
 import { launchPhysicsRun, renderPhysicsLaunch } from "@/lib/physicsAi";
+import { authorizeLocalMutation } from "@/lib/localMutation";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const denied = authorizeLocalMutation(request);
+  if (denied) return denied;
   const payload = await request.json() as {
     experimentId?: string;
     renderOnly?: boolean;
