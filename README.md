@@ -2,6 +2,8 @@
 
 A research-oriented workshop repository for **scientific machine learning**, **physics-aware neural modeling**, **agentic model selection**, and **transformer systems experimentation**.
 
+> **Repository guide:** See the [full ML Workshop map](docs/mlworkshop-map/README.md) for architecture, code ownership, research streams, APIs and HPC operations, artifact topology, and validation risks.
+
 This repository collects four major project lines:
 
 1. **Turbulence forecasting with physics-aware neural models**
