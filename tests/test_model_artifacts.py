@@ -62,7 +62,7 @@ def test_model_artifact_summary_detects_tokenizer(tmp_path: Path) -> None:
     artifact = summary.artifacts[0]
 
     assert artifact.tokenizer_status == "present"
-    assert artifact.eval_status == "ready"
+    assert artifact.eval_status == "not_run"
     assert artifact.tokenizer_candidates == ["artifacts_transformer/tokenizer/spm_16.model"]
 
 

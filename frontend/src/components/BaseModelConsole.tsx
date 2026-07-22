@@ -38,10 +38,13 @@ export function BaseModelConsole({ summary }: { summary: ModelArtifactSummary })
       const payload = await response.json();
       if (!response.ok || !payload.ok) {
         setResult(payload.stdout ?? null);
-        setError(payload.error ?? "Smoke test failed.");
+        setError(payload.error ?? payload.message ?? "Smoke test failed.");
         return;
       }
       setResult(payload.stdout);
+      if (payload.message) {
+        setError(String(payload.message));
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Smoke test request failed.");
     } finally {
@@ -121,9 +124,18 @@ export function BaseModelConsole({ summary }: { summary: ModelArtifactSummary })
             <div><span>Optimizer state</span><strong>{valueText(artifact.optimizerStatePresent)}</strong></div>
             <div><span>RNG state</span><strong>{valueText(artifact.rngStatePresent)}</strong></div>
             <div><span>Tokenizer</span><strong className={artifact.tokenizerStatus === "present" ? "okText" : "riskText"}>{artifact.tokenizerStatus}</strong></div>
+            <div><span>Tokenizer vocab</span><strong>{valueText(artifact.tokenizerVocabSize)}</strong></div>
             <div><span>Stage</span><strong>{valueText(stageCfg.name ?? artifact.stage)}</strong></div>
             <div><span>Max steps</span><strong>{valueText(stageCfg.max_steps)}</strong></div>
           </div>
+          {artifact.tokenizerSpecialTokens ? (
+            <p className="mutedLine">
+              Special tokens: pad {valueText(artifact.tokenizerSpecialTokens.pad_id)} · bos {valueText(artifact.tokenizerSpecialTokens.bos_id)} · eos {valueText(artifact.tokenizerSpecialTokens.eos_id)} · unk {valueText(artifact.tokenizerSpecialTokens.unk_id)}
+            </p>
+          ) : null}
+          <p className="mutedLine">Tokenizer model: {artifact.tokenizerModelPath ?? "Unavailable"}</p>
+          <p className="mutedLine">Tokenizer vocab: {artifact.tokenizerVocabPath ?? "Unavailable"}</p>
+          <p className="mutedLine">Bundle config: {artifact.configBundlePath ?? "Unavailable"}</p>
           {artifact.warnings.map((warning) => <p className="warningText" key={warning}>{warning}</p>)}
           {artifact.errors.map((item) => <p className="dangerText" key={item}>{item}</p>)}
         </article>
@@ -135,8 +147,7 @@ export function BaseModelConsole({ summary }: { summary: ModelArtifactSummary })
           <h3>Checkpoint Smoke Test</h3>
           <p>
             Loads the checkpoint with the local `ResearchTransformer`, applies the state dict strictly,
-            and runs one tiny random-token forward pass. Text prompt evaluation remains blocked until
-            the exact SentencePiece tokenizer is imported.
+            and runs bounded checkpoint/tokenizer compatibility checks before a tiny forward pass.
           </p>
         </div>
         <button type="button" onClick={runSmokeTest} disabled={running || !artifact.exists || artifact.isLfsPointer}>

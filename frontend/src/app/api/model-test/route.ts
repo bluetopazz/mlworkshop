@@ -1,10 +1,19 @@
 import { execFile } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { getModelTestPayload } from "@/lib/modelEvalGateway";
 
 const execFileAsync = promisify(execFile);
 
 export const dynamic = "force-dynamic";
+
+function resolveRepoRoot() {
+  const cwd = process.cwd();
+  return fs.existsSync(path.join(cwd, "scripts", "test_base_model_checkpoint.py"))
+    ? cwd
+    : path.resolve(cwd, "..");
+}
 
 function parseJsonFromStdout(stdout: string | undefined) {
   if (!stdout) return null;
@@ -41,8 +50,12 @@ function normalizeSmokeTest(raw: unknown) {
 }
 
 export async function POST() {
-  const repoRoot = path.resolve(process.cwd(), "..");
-  const python = process.env.MLWORKSHOP_PYTHON ?? "/opt/anaconda3/bin/python";
+  const fallback = await getModelTestPayload();
+  if (fallback) {
+    return Response.json(fallback, { status: fallback.ok ? 200 : 500 });
+  }
+  const repoRoot = resolveRepoRoot();
+  const python = process.env.MLWORKSHOP_PYTHON ?? "python3";
   const reportPath = path.join(
     repoRoot,
     "artifacts_transformer",

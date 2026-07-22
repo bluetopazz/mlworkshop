@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import hashlib
 import json
 from dataclasses import asdict, dataclass, field
@@ -35,9 +36,15 @@ class ModelArtifact:
     optimizer_state_present: bool = False
     rng_state_present: bool = False
     tokenizer_status: TokenizerStatus = "unknown"
+    tokenizer_model_path: str | None = None
+    tokenizer_vocab_path: str | None = None
+    tokenizer_metadata_path: str | None = None
+    tokenizer_vocab_size: int | None = None
+    tokenizer_special_tokens: dict[str, int] | None = None
     tokenizer_candidates: list[str] = field(default_factory=list)
     eval_status: EvalStatus = "unknown"
     eval_report_path: str | None = None
+    config_bundle_path: str | None = None
     metadata: dict[str, Any] | None = None
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
@@ -93,11 +100,131 @@ def _load_metadata(path: Path) -> dict[str, Any] | None:
     return payload if isinstance(payload, dict) else None
 
 
+def _json_dict(path: Path) -> dict[str, Any] | None:
+    payload = _load_metadata(path)
+    return payload if isinstance(payload, dict) else None
+
+
+def _resolve_path(repo_root: Path, value: str | Path | None) -> Path | None:
+    if value is None:
+        return None
+    path = Path(value).expanduser()
+    if not path.is_absolute():
+        path = (repo_root / path).resolve()
+    return path
+
+
+def _first_path(repo_root: Path, values: list[str | Path | None]) -> Path | None:
+    for value in values:
+        resolved = _resolve_path(repo_root, value)
+        if resolved is not None:
+            return resolved
+    return None
+
+
+def _env_value(*names: str) -> str | None:
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return None
+
+
 def discover_tokenizer_candidates(artifact_root: Path) -> list[Path]:
     candidates: list[Path] = []
     for pattern in ("**/*.model", "**/*.vocab", "**/tokenizer_manifest.json", "**/*tokenizer*.json"):
         candidates.extend(path for path in artifact_root.glob(pattern) if path.is_file())
     return sorted(set(candidates))
+
+
+def resolve_runtime_artifacts(repo_root: Path | str) -> dict[str, Any]:
+    repo_root = Path(repo_root).resolve()
+    artifact_root = repo_root / "artifacts_transformer"
+    tokenizer_candidates = discover_tokenizer_candidates(artifact_root)
+    discovered_model_candidates = [path for path in tokenizer_candidates if path.suffix == ".model"]
+    discovered_vocab_candidates = [path for path in tokenizer_candidates if path.suffix == ".vocab"]
+    token_manifest_path = _first_path(
+        repo_root,
+        [
+            _env_value("TOKENIZER_METADATA_PATH", "MLWORKSHOP_TOKENIZER_METADATA_PATH"),
+            "artifacts_transformer/manifests/token_manifest.json",
+        ],
+    )
+    bundle_path = _first_path(
+        repo_root,
+        [
+            _env_value("MODEL_BUNDLE_PATH", "MLWORKSHOP_MODEL_BUNDLE_PATH"),
+            "artifacts_transformer/launch/dense_base_bundle.json",
+        ],
+    )
+    token_manifest = _json_dict(token_manifest_path) if token_manifest_path is not None else None
+    bundle = _json_dict(bundle_path) if bundle_path is not None else None
+    token_manifest_tokenizer = token_manifest.get("tokenizer") if isinstance(token_manifest, dict) else None
+
+    checkpoint_path = _first_path(
+        repo_root,
+        [
+            _env_value("MODEL_CHECKPOINT_PATH", "MLWORKSHOP_MODEL_CHECKPOINT_PATH"),
+            "artifacts_transformer/small_frontier_dense/base_pretrain/checkpoint_latest.pt",
+        ],
+    )
+    tokenizer_model_path = _first_path(
+        repo_root,
+        [
+            _env_value("TOKENIZER_MODEL_PATH", "MLWORKSHOP_TOKENIZER_MODEL_PATH"),
+            token_manifest_tokenizer.get("model_path") if isinstance(token_manifest_tokenizer, dict) else None,
+            "artifacts_transformer/tokenizer/spm_32000.model",
+        ],
+    )
+    if tokenizer_model_path is not None and not tokenizer_model_path.exists() and len(discovered_model_candidates) == 1:
+        tokenizer_model_path = discovered_model_candidates[0]
+    tokenizer_vocab_path = _first_path(
+        repo_root,
+        [
+            _env_value("TOKENIZER_VOCAB_PATH", "MLWORKSHOP_TOKENIZER_VOCAB_PATH"),
+            str(Path(tokenizer_model_path).with_suffix(".vocab")) if tokenizer_model_path is not None else None,
+            "artifacts_transformer/tokenizer/spm_32000.vocab",
+        ],
+    )
+    if tokenizer_vocab_path is not None and not tokenizer_vocab_path.exists() and len(discovered_vocab_candidates) == 1:
+        tokenizer_vocab_path = discovered_vocab_candidates[0]
+    run_name = "small_frontier_dense"
+    stage = "base_pretrain"
+    if checkpoint_path is not None:
+        try:
+            rel_parts = checkpoint_path.relative_to(artifact_root).parts
+            if len(rel_parts) >= 3:
+                run_name = rel_parts[0]
+                stage = rel_parts[1]
+        except ValueError:
+            pass
+
+    tokenizer_special_tokens = None
+    tokenizer_vocab_size = None
+    if isinstance(token_manifest_tokenizer, dict):
+        tokenizer_special_tokens = {
+            key: int(token_manifest_tokenizer[key])
+            for key in ("pad_id", "bos_id", "eos_id", "unk_id")
+            if isinstance(token_manifest_tokenizer.get(key), int)
+        } or None
+        if isinstance(token_manifest_tokenizer.get("vocab_size"), int):
+            tokenizer_vocab_size = int(token_manifest_tokenizer["vocab_size"])
+
+    return {
+        "repo_root": repo_root,
+        "artifact_root": artifact_root,
+        "run_name": run_name,
+        "stage": stage,
+        "checkpoint_path": checkpoint_path,
+        "tokenizer_model_path": tokenizer_model_path,
+        "tokenizer_vocab_path": tokenizer_vocab_path,
+        "tokenizer_metadata_path": token_manifest_path,
+        "config_bundle_path": bundle_path,
+        "tokenizer_manifest": token_manifest,
+        "bundle": bundle,
+        "tokenizer_vocab_size": tokenizer_vocab_size,
+        "tokenizer_special_tokens": tokenizer_special_tokens,
+    }
 
 
 def latest_eval_report(repo_root: Path, run_name: str, stage: str) -> Path | None:
@@ -140,18 +267,27 @@ def summarize_base_checkpoint(
     include_sha: bool = True,
 ) -> ModelArtifact:
     repo_root = Path(repo_root).resolve()
-    artifact_root = repo_root / "artifacts_transformer"
-    run_name = "small_frontier_dense"
-    stage = "base_pretrain"
-    checkpoint_path = artifact_root / run_name / stage / "checkpoint_latest.pt"
+    runtime = resolve_runtime_artifacts(repo_root)
+    artifact_root = runtime["artifact_root"]
+    run_name = runtime["run_name"]
+    stage = runtime["stage"]
+    checkpoint_path = runtime["checkpoint_path"]
+    if checkpoint_path is None:
+        checkpoint_path = artifact_root / run_name / stage / "checkpoint_latest.pt"
+    tokenizer_model_path = runtime["tokenizer_model_path"]
+    tokenizer_vocab_path = runtime["tokenizer_vocab_path"]
+    tokenizer_metadata_path = runtime["tokenizer_metadata_path"]
+    config_bundle_path = runtime["config_bundle_path"]
     metadata_path = checkpoint_path.with_name("model_metadata.json")
     warnings: list[str] = []
     errors: list[str] = []
 
     tokenizer_candidates = discover_tokenizer_candidates(artifact_root)
-    tokenizer_status: TokenizerStatus = "present" if any(path.suffix == ".model" for path in tokenizer_candidates) else "missing"
+    tokenizer_status: TokenizerStatus = "present" if tokenizer_model_path is not None and tokenizer_model_path.exists() else "missing"
     if tokenizer_status == "missing":
-        warnings.append("Exact SentencePiece tokenizer artifact is not present; text prompt eval/generation is blocked.")
+        warnings.append("Exact SentencePiece tokenizer artifact is not present at the resolved path; text prompt eval/generation is blocked.")
+    if tokenizer_vocab_path is not None and not tokenizer_vocab_path.exists():
+        warnings.append("Tokenizer vocab file is missing at the resolved path.")
 
     exists = checkpoint_path.exists()
     size_bytes = checkpoint_path.stat().st_size if exists else None
@@ -178,6 +314,8 @@ def summarize_base_checkpoint(
         eval_status = "blocked"
     elif tokenizer_status == "missing":
         eval_status = "blocked"
+    elif not inspect_tensors:
+        eval_status = "not_run"
     else:
         eval_status = "ready"
 
@@ -199,9 +337,15 @@ def summarize_base_checkpoint(
         optimizer_state_present=bool(checkpoint_data.get("optimizer_state_present", False)),
         rng_state_present=bool(checkpoint_data.get("rng_state_present", False)),
         tokenizer_status=tokenizer_status,
+        tokenizer_model_path=_relative(tokenizer_model_path, repo_root) if tokenizer_model_path is not None else None,
+        tokenizer_vocab_path=_relative(tokenizer_vocab_path, repo_root) if tokenizer_vocab_path is not None else None,
+        tokenizer_metadata_path=_relative(tokenizer_metadata_path, repo_root) if tokenizer_metadata_path is not None else None,
+        tokenizer_vocab_size=runtime["tokenizer_vocab_size"],
+        tokenizer_special_tokens=runtime["tokenizer_special_tokens"],
         tokenizer_candidates=[_relative(path, repo_root) for path in tokenizer_candidates],
         eval_status=eval_status,
         eval_report_path=_relative(eval_report, repo_root) if eval_report else None,
+        config_bundle_path=_relative(config_bundle_path, repo_root) if config_bundle_path is not None else None,
         metadata=_load_metadata(metadata_path),
         warnings=warnings,
         errors=errors,

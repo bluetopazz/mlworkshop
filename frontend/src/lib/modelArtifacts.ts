@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getLatestSmokeEvalSnapshot } from "@/lib/evalArtifacts";
 
 export type ModelArtifact = {
   id: string;
@@ -19,9 +20,15 @@ export type ModelArtifact = {
   optimizerStatePresent: boolean;
   rngStatePresent: boolean;
   tokenizerStatus: "present" | "missing" | "unknown";
+  tokenizerModelPath: string | null;
+  tokenizerVocabPath: string | null;
+  tokenizerMetadataPath: string | null;
+  tokenizerVocabSize: number | null;
+  tokenizerSpecialTokens: Record<string, number> | null;
   tokenizerCandidates: string[];
   evalStatus: "ready" | "blocked" | "not_run" | "completed" | "unknown";
   evalReportPath: string | null;
+  configBundlePath: string | null;
   metadata: Record<string, unknown> | null;
   warnings: string[];
   errors: string[];
@@ -54,10 +61,19 @@ export type BaseModelSmokeTest = {
   modelCfg?: Record<string, unknown>;
 };
 
-const repoRoot = path.resolve(process.cwd(), "..");
+function resolveRepoRoot() {
+  const cwd = process.cwd();
+  return fs.existsSync(path.join(cwd, "scripts", "summarize_model_artifacts.py"))
+    ? cwd
+    : path.resolve(cwd, "..");
+}
+
+const repoRoot = resolveRepoRoot();
 const summaryPath = path.join(repoRoot, "artifacts_transformer", "imports", "model_artifacts_summary.json");
 const checkpointPath = path.join(repoRoot, "artifacts_transformer", "small_frontier_dense", "base_pretrain", "checkpoint_latest.pt");
 const metadataPath = path.join(repoRoot, "artifacts_transformer", "small_frontier_dense", "base_pretrain", "model_metadata.json");
+const bundlePath = path.join(repoRoot, "artifacts_transformer", "launch", "dense_base_bundle.json");
+const tokenManifestPath = path.join(repoRoot, "artifacts_transformer", "manifests", "token_manifest.json");
 
 function readJson(filePath: string) {
   if (!fs.existsSync(filePath)) return null;
@@ -95,12 +111,49 @@ function normalizeArtifact(raw: Record<string, unknown>): ModelArtifact {
     optimizerStatePresent: Boolean(raw.optimizer_state_present ?? raw.optimizerStatePresent),
     rngStatePresent: Boolean(raw.rng_state_present ?? raw.rngStatePresent),
     tokenizerStatus: (raw.tokenizer_status ?? raw.tokenizerStatus ?? "unknown") as ModelArtifact["tokenizerStatus"],
+    tokenizerModelPath: typeof raw.tokenizer_model_path === "string" ? raw.tokenizer_model_path : typeof raw.tokenizerModelPath === "string" ? raw.tokenizerModelPath : null,
+    tokenizerVocabPath: typeof raw.tokenizer_vocab_path === "string" ? raw.tokenizer_vocab_path : typeof raw.tokenizerVocabPath === "string" ? raw.tokenizerVocabPath : null,
+    tokenizerMetadataPath: typeof raw.tokenizer_metadata_path === "string" ? raw.tokenizer_metadata_path : typeof raw.tokenizerMetadataPath === "string" ? raw.tokenizerMetadataPath : null,
+    tokenizerVocabSize: typeof raw.tokenizer_vocab_size === "number" ? raw.tokenizer_vocab_size : typeof raw.tokenizerVocabSize === "number" ? raw.tokenizerVocabSize : null,
+    tokenizerSpecialTokens: objectOrNull(raw.tokenizer_special_tokens ?? raw.tokenizerSpecialTokens) as Record<string, number> | null,
     tokenizerCandidates: stringArray(raw.tokenizer_candidates ?? raw.tokenizerCandidates),
     evalStatus: (raw.eval_status ?? raw.evalStatus ?? "unknown") as ModelArtifact["evalStatus"],
     evalReportPath: typeof raw.eval_report_path === "string" ? raw.eval_report_path : typeof raw.evalReportPath === "string" ? raw.evalReportPath : null,
+    configBundlePath: typeof raw.config_bundle_path === "string" ? raw.config_bundle_path : typeof raw.configBundlePath === "string" ? raw.configBundlePath : null,
     metadata: objectOrNull(raw.metadata),
     warnings: stringArray(raw.warnings),
     errors: stringArray(raw.errors),
+  };
+}
+
+function mergeArtifactRuntimeData(artifact: ModelArtifact): ModelArtifact {
+  const bundle = objectOrNull(readJson(bundlePath));
+  const tokenManifest = objectOrNull(readJson(tokenManifestPath));
+  const snapshot = getLatestSmokeEvalSnapshot();
+  const snapshotModel = snapshot?.model && typeof snapshot.model === "object" ? snapshot.model as Record<string, unknown> : null;
+  const snapshotRuntime = snapshot?.runtime && typeof snapshot.runtime === "object" ? snapshot.runtime as Record<string, unknown> : null;
+  const bundleModelCfg = objectOrNull(bundle?.model_cfg);
+  const bundleTrainCfg = objectOrNull(bundle?.train_cfg);
+  const bundleStageCfg = objectOrNull(bundle?.stage_cfg);
+  const manifestTokenizer = objectOrNull(tokenManifest?.tokenizer);
+  const step = artifact.step
+    ?? (typeof snapshotModel?.checkpoint_step === "number" ? snapshotModel.checkpoint_step : null);
+
+  return {
+    ...artifact,
+    step,
+    modelCfg: artifact.modelCfg ?? bundleModelCfg,
+    trainCfg: artifact.trainCfg ?? bundleTrainCfg,
+    stageCfg: artifact.stageCfg ?? bundleStageCfg,
+    tokenizerModelPath: artifact.tokenizerModelPath ?? (typeof snapshotModel?.tokenizer_model_path === "string" ? snapshotModel.tokenizer_model_path : typeof manifestTokenizer?.model_path === "string" ? manifestTokenizer.model_path.replace(`${repoRoot}/`, "") : null),
+    tokenizerVocabPath: artifact.tokenizerVocabPath ?? (typeof snapshotModel?.tokenizer_vocab_path === "string" ? snapshotModel.tokenizer_vocab_path : null),
+    tokenizerMetadataPath: artifact.tokenizerMetadataPath ?? "artifacts_transformer/manifests/token_manifest.json",
+    tokenizerVocabSize: artifact.tokenizerVocabSize ?? (typeof snapshotModel?.tokenizer_vocab_size === "number" ? snapshotModel.tokenizer_vocab_size : typeof manifestTokenizer?.vocab_size === "number" ? manifestTokenizer.vocab_size : null),
+    tokenizerSpecialTokens: artifact.tokenizerSpecialTokens ?? objectOrNull(snapshotModel?.tokenizer_special_tokens ?? manifestTokenizer) as Record<string, number> | null,
+    configBundlePath: artifact.configBundlePath ?? "artifacts_transformer/launch/dense_base_bundle.json",
+    evalStatus: snapshotRuntime?.readiness && typeof snapshotRuntime.readiness === "object"
+      ? ((snapshotRuntime.readiness as Record<string, unknown>).generation_ready ? "completed" : artifact.evalStatus)
+      : artifact.evalStatus,
   };
 }
 
@@ -127,9 +180,15 @@ function fallbackSummary(): ModelArtifactSummary {
     optimizerStatePresent: false,
     rngStatePresent: false,
     tokenizerStatus: "unknown",
+    tokenizerModelPath: null,
+    tokenizerVocabPath: null,
+    tokenizerMetadataPath: null,
+    tokenizerVocabSize: null,
+    tokenizerSpecialTokens: null,
     tokenizerCandidates: [],
     evalStatus: exists && !isLfsPointer ? "not_run" : "blocked",
     evalReportPath: null,
+    configBundlePath: null,
     metadata,
     warnings: ["Run scripts/summarize_model_artifacts.py to populate checkpoint config, SHA, and readiness details."],
     errors: exists ? [] : ["Checkpoint file is missing."],
@@ -155,7 +214,7 @@ export function getModelArtifactSummary(): ModelArtifactSummary {
   if (!raw || typeof raw !== "object") return fallbackSummary();
   const payload = raw as Record<string, unknown>;
   const artifacts = Array.isArray(payload.artifacts)
-    ? payload.artifacts.map((item) => normalizeArtifact(item as Record<string, unknown>))
+    ? payload.artifacts.map((item) => mergeArtifactRuntimeData(normalizeArtifact(item as Record<string, unknown>)))
     : [];
   return {
     generatedAt: String(payload.generated_at ?? payload.generatedAt ?? new Date().toISOString()),

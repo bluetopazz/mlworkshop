@@ -32,19 +32,27 @@ body {
   background-size: 88px 88px, 88px 88px, auto, auto;
 }
 
+body, main, .suiteMain, section, article, div, header, footer, aside, form {
+  min-width: 0;
+}
+
 a { color: inherit; text-decoration: none; }
 h1, h2, h3, p { margin-top: 0; }
+p, li, dd, code, pre, span, strong, em { overflow-wrap: anywhere; }
 code { font-family: var(--font-mono); }
 
-main {
+main, .suiteMain {
   width: min(1440px, calc(100% - 32px));
   margin: 0 auto;
-  padding: 24px 0 88px;
+  padding: 104px 0 96px;
+  animation: pageFade 260ms ease;
 }
 
 .topNav {
-  position: sticky;
-  top: 14px;
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 10;
   display: flex;
   flex-wrap: wrap;
@@ -68,24 +76,38 @@ main {
   font: 600 11px/1 var(--font-mono);
   letter-spacing: .16em;
   text-transform: uppercase;
-  transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+  transition: background 180ms ease, color 180ms ease, transform 180ms ease, border-color 180ms ease;
 }
 
 .topNav a:hover { background: var(--panel-strong); color: var(--paper); transform: translateY(-1px); }
+.topNav a.activeRoute {
+  background: rgba(255,90,31,.16);
+  color: var(--paper);
+  border: 1px solid rgba(255,90,31,.34);
+  box-shadow: inset 0 0 0 1px rgba(255,90,31,.12);
+}
 
 .hero {
-  min-height: calc(100vh - 116px);
+  min-height: calc(70vh - 96px);
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(340px, .58fr);
   gap: 24px;
   align-items: stretch;
   padding-bottom: 28px;
 }
+.compactHero { min-height: auto; }
 
 .heroCopy, .heroInstrument, .panel, .ledgerCard, .streamGrid article, .chartGrid article, .researchCard, .miniList, .modelCard {
   border: 1px solid var(--line);
   background: linear-gradient(180deg, rgba(245,239,225,0.085), rgba(245,239,225,0.045));
   box-shadow: 0 24px 90px rgba(0,0,0,0.28);
+}
+
+.panel > *,
+.modelCard > *,
+.evalResultCard > *,
+.metricTile > * {
+  min-width: 0;
 }
 
 .heroCopy {
@@ -177,6 +199,7 @@ h3 { margin-bottom: 8px; font-size: 1.02rem; line-height: 1.25; }
 
 .statusPill {
   white-space: nowrap;
+  max-width: 100%;
   color: var(--paper);
   border-color: rgba(255,90,31,.32);
   background: rgba(255,90,31,.12);
@@ -196,14 +219,16 @@ h3 { margin-bottom: 8px; font-size: 1.02rem; line-height: 1.25; }
 .model-warn { color: var(--amber); border-color: rgba(240,161,91,.42); }
 
 .panel {
-  margin-top: 18px;
+  margin-top: 24px;
   border-radius: 24px;
-  padding: clamp(22px, 3vw, 34px);
+  padding: clamp(24px, 3vw, 38px);
+  animation: fadeUp 220ms ease both;
 }
 
 .panelHeader {
   display: flex;
   gap: 18px;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 24px;
@@ -241,6 +266,7 @@ h3 { margin-bottom: 8px; font-size: 1.02rem; line-height: 1.25; }
 .cardTop {
   display: flex;
   gap: 14px;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 16px;
@@ -423,6 +449,7 @@ dd {
   max-height: 360px;
   overflow: auto;
   white-space: pre-wrap;
+  word-break: break-word;
   border: 1px solid var(--line);
   border-radius: 14px;
   padding: 14px;
@@ -508,7 +535,9 @@ dd {
 
 .evalLabPanel textarea,
 .modelCard textarea,
-.evalTextInput {
+.evalTextInput,
+.evalControl input[type="number"],
+.evalControl input[type="text"] {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--line);
@@ -528,7 +557,9 @@ dd {
 
 .evalLabPanel textarea:focus,
 .modelCard textarea:focus,
-.evalTextInput:focus {
+.evalTextInput:focus,
+.evalControl input[type="number"]:focus,
+.evalControl input[type="text"]:focus {
   border-color: rgba(255,90,31,.5);
   background: rgba(0,0,0,.28);
 }
@@ -559,6 +590,10 @@ dd {
   background: rgba(255,90,31,.2);
 }
 
+.evalButtonRow button:active:not(:disabled) {
+  transform: translateY(0) scale(.985);
+}
+
 .evalButtonRow button:disabled {
   cursor: not-allowed;
   opacity: .48;
@@ -575,6 +610,47 @@ dd {
   color: var(--paper);
   background: rgba(0,0,0,.22);
   font: 13px/1.65 var(--font-mono);
+}
+
+.streamingShell {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.streamingMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.streamingActive {
+  position: relative;
+}
+
+.streamingCursor {
+  display: inline-block;
+  width: 9px;
+  height: 1.15em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--signal);
+  animation: cursorPulse 900ms steps(1, end) infinite;
+}
+
+.streamingLine {
+  height: 14px;
+  border-radius: 999px;
+}
+
+.streamingLine.short {
+  width: 72%;
+}
+
+.shimmerBlock {
+  background: linear-gradient(90deg, rgba(245,239,225,.08) 0%, rgba(245,239,225,.16) 50%, rgba(245,239,225,.08) 100%);
+  background-size: 220% 100%;
+  animation: shimmer 1.15s linear infinite;
 }
 
 .evalUnavailable {
@@ -655,6 +731,7 @@ dd {
   height: 100%;
   border-radius: inherit;
   background: linear-gradient(90deg, rgba(255,90,31,.48), rgba(240,161,91,.92));
+  transition: width 220ms ease;
 }
 
 .probabilityRow em {
@@ -828,6 +905,33 @@ dd {
   gap: 16px;
 }
 
+.launcherGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.launcherTextControl {
+  grid-column: span 2;
+}
+
+.truncatePath {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jobInspector {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
 .detailList, .logBox {
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -884,27 +988,1601 @@ dd {
   line-height: 1.55;
 }
 
+.suiteMain {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.transformerRoomShell {
+  overflow: hidden;
+}
+
+.subnavPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stickySubnav {
+  position: sticky;
+  top: 82px;
+  z-index: 4;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: rgba(23, 23, 21, 0.88);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 18px 40px rgba(0,0,0,.24);
+}
+
+.subnavPill {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 148px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 13px 14px;
+  background: rgba(245,239,225,.04);
+  color: var(--muted);
+  font: 700 11px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  text-align: left;
+  transition: transform 180ms ease, background 180ms ease, border-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+}
+
+.subnavPill:hover {
+  transform: translateY(-1px);
+  color: var(--paper);
+  border-color: var(--line-strong);
+}
+
+.subnavPill span {
+  color: var(--paper);
+}
+
+.subnavPill small {
+  color: var(--muted);
+  font: 600 10px/1.35 var(--font-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.subnavPill.active {
+  color: var(--paper);
+  border-color: rgba(255,90,31,.34);
+  background: rgba(255,90,31,.14);
+  box-shadow: inset 0 0 0 1px rgba(255,90,31,.14), 0 10px 30px rgba(255,90,31,.12);
+}
+
+.tabSurface {
+  animation: fadeUp 220ms ease both;
+}
+
+.tabBanner {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: rgba(0,0,0,.14);
+}
+
+.topGap {
+  margin-top: 16px;
+}
+
+.comparisonGrid, .threeColumn {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.threeColumn {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+}
+
+.lineageList {
+  display: grid;
+  gap: 12px;
+}
+
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.filterControl {
+  display: grid;
+  gap: 6px;
+  min-width: min(220px, 100%);
+}
+
+.filterControl span {
+  color: var(--faint);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.filterControl select,
+.subnavPill,
+.filterControl input {
+  min-width: 0;
+}
+
+.compactSplit {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.overviewGuidanceGrid {
+  display: grid;
+  grid-template-columns: 1.18fr .82fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.quickActionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quickActionCard {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(0,0,0,.16);
+  color: var(--paper);
+  text-align: left;
+  transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+}
+
+.quickActionCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  background: rgba(245,239,225,.07);
+}
+
+.quickActionCard strong {
+  font-size: 1rem;
+  letter-spacing: -.02em;
+}
+
+.quickActionCard span {
+  color: var(--muted);
+  font-size: .96rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.whereMovedList {
+  display: grid;
+  gap: 12px;
+}
+
+.whereMovedList strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.topNav.appNav {
+  width: min(980px, calc(100vw - 32px));
+  justify-content: center;
+}
+
+.physicsWorkbench {
+  overflow: hidden;
+}
+
+.roomTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.roomTab {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(245,239,225,.04);
+  color: var(--muted);
+  padding: 10px 16px;
+  font: 700 11px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, color 180ms ease;
+}
+
+.roomTab:hover {
+  transform: translateY(-1px);
+  color: var(--paper);
+  border-color: var(--line-strong);
+}
+
+.activeRoomTab {
+  background: rgba(255,90,31,.14);
+  border-color: rgba(255,90,31,.34);
+  color: var(--paper);
+}
+
+.physicsRoomStack {
+  display: grid;
+  gap: 16px;
+}
+
+.physicsMetricGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.physicsCardGrid,
+.physicsLauncherGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.comparisonGrid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.comparisonGridSecondary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.primaryPanel,
+.secondaryPanel,
+.warningPanel,
+.interactivePanel,
+.metricPanel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 18px;
+  background: rgba(0,0,0,.18);
+}
+
+.primaryPanel { background: linear-gradient(180deg, rgba(255,90,31,.08), rgba(245,239,225,.04)); }
+.secondaryPanel { background: rgba(245,239,225,.055); }
+.warningPanel { background: linear-gradient(180deg, rgba(255,116,108,.08), rgba(245,239,225,.04)); }
+.interactivePanel { background: linear-gradient(180deg, rgba(127,214,164,.06), rgba(245,239,225,.04)); }
+
+.metricPanel {
+  display: grid;
+  gap: 8px;
+}
+
+.metricPanel span,
+.metricPanel small { color: var(--muted); }
+.metricPanel strong { font-size: 1.45rem; letter-spacing: -.03em; }
+
+.attentionList {
+  display: grid;
+  gap: 10px;
+}
+
+.attentionItem {
+  border-radius: 16px;
+  padding: 14px;
+  border: 1px solid var(--line);
+}
+
+.attentionItem strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.physicsFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.compactPhysicsFormGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.comparisonToolbar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.comparisonBadgeRow,
+.tableActions,
+.quickActionGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.comparisonBadgeRow { grid-column: 1 / -1; }
+
+.physicsUnavailable {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  border: 1px dashed var(--line);
+  border-radius: 16px;
+  background: rgba(255,255,255,.02);
+  text-align: center;
+  padding: 18px;
+}
+
+.physicsHeatmap,
+.physicsChart {
+  width: 100%;
+  height: auto;
+  border-radius: 18px;
+  background: rgba(255,255,255,.02);
+  border: 1px solid var(--line);
+}
+
+.flowFieldScene {
+  display: grid;
+  gap: 10px;
+}
+
+.flowFieldBackdrop {
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255,90,31,.14), transparent 34%),
+    rgba(255,255,255,.02);
+}
+
+.flowStreamline {
+  fill: none;
+  stroke: rgba(245, 239, 225, 0.72);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 7 9;
+  animation: flowShift 4.4s linear infinite;
+}
+
+.flowArrow line {
+  stroke: rgba(255, 90, 31, 0.92);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
+.flowArrow circle {
+  fill: rgba(245, 239, 225, 0.85);
+}
+
+.flowFieldLegend {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font: 10px/1.2 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.physicsChart text {
+  fill: var(--muted);
+  font: 10px/1 var(--font-mono);
+}
+
+.physicsChart line {
+  stroke: rgba(245,239,225,.22);
+  stroke-width: 1;
+}
+
+.comparisonMetricPanel {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.comparisonMetricList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.comparisonMetricList small {
+  border: 1px solid rgba(245,239,225,.12);
+  border-radius: 999px;
+  padding: 4px 8px;
+  color: var(--faint);
+}
+
+.physicsMetricRows {
+  display: grid;
+  gap: 12px;
+}
+
+.physicsMetricRow {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid rgba(245,239,225,.08);
+  border-radius: 16px;
+  background: rgba(255,255,255,.02);
+}
+
+.physicsMetricRowHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.physicsMetricBars {
+  display: grid;
+  gap: 8px;
+}
+
+.physicsMetricBarGroup {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) 64px;
+  align-items: center;
+  gap: 8px;
+}
+
+.physicsMetricBarGroup span,
+.physicsMetricBarGroup small {
+  font: 11px/1.2 var(--font-mono);
+  color: var(--muted);
+}
+
+.physicsMetricBarTrack {
+  min-width: 0;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(245,239,225,.08);
+  border: 1px solid rgba(245,239,225,.08);
+}
+
+.physicsMetricBar {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.classicalBar {
+  background: linear-gradient(90deg, rgba(240,161,91,.45), rgba(240,161,91,.9));
+}
+
+.hybridBar {
+  background: linear-gradient(90deg, rgba(255,90,31,.45), rgba(255,90,31,1));
+}
+
+.volumePanel {
+  min-height: 360px;
+}
+
+@keyframes flowShift {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -64; }
+}
+
+.visualizationFrame {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 320px;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: radial-gradient(circle at 20% 10%, rgba(255,90,31,.12), rgba(0,0,0,.25));
+}
+
+.volumeCanvas,
+.volumePanel canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.architectureGrid {
+  align-items: start;
+}
+
+.architectureBlockGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.architectureBlock {
+  min-width: 0;
+  border: 1px solid rgba(245,239,225,.08);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(245,239,225,.04);
+  color: var(--paper);
+  text-align: left;
+}
+
+.architectureBlock span,
+.architectureBlock small {
+  display: block;
+}
+
+.architectureBlock strong {
+  display: block;
+  margin-top: 6px;
+}
+
+.architectureVariantList {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.architectureVariant {
+  border: 1px solid rgba(245,239,225,.08);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(245,239,225,.03);
+}
+
+.architectureWorkbenchHeader {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.architectureSectionTabs {
+  margin-top: 4px;
+}
+
+.architectureMetricGrid {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.architectureMetric {
+  min-width: 0;
+  border: 1px solid rgba(245,239,225,.08);
+  border-radius: 16px;
+  padding: 14px;
+  background: rgba(245,239,225,.03);
+}
+
+.architectureMetric span,
+.architectureMetric small {
+  display: block;
+}
+
+.architectureMetric strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.05rem;
+}
+
+.architectureFlow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.architectureFlowStep {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid rgba(245,239,225,.08);
+  border-radius: 16px;
+  padding: 14px;
+  background: linear-gradient(180deg, rgba(255,90,31,.06), rgba(245,239,225,.03));
+}
+
+.architectureFlowStep span {
+  display: inline-block;
+  margin-bottom: 8px;
+  color: var(--signal);
+  font: 700 11px/1 var(--font-mono);
+  letter-spacing: .12em;
+}
+
+.architectureFlowStep strong,
+.architectureFlowStep p {
+  display: block;
+}
+
+.architectureUnavailablePanel {
+  min-height: 160px;
+}
+
+.animatedArchitectureFlow {
+  align-items: stretch;
+}
+
+.architectureSignal {
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255,90,31,.12), rgba(255,184,77,.95), rgba(255,90,31,.12));
+  background-size: 220% 100%;
+}
+
+.operatorComparisonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.operatorComparisonGrid > div {
+  min-width: 0;
+}
+
+.projectionPanel {
+  min-width: 0;
+}
+
+.projectionPanel .physicsChart {
+  min-height: 280px;
+}
+
+.timelineControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.compactFilterControl {
+  min-width: 110px;
+}
+
+.architectureGraphPanel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgba(245,239,225,.1);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(255,90,31,.12), transparent 40%),
+    radial-gradient(circle at 80% 80%, rgba(127,214,164,.09), transparent 32%),
+    rgba(3,6,12,.72);
+}
+
+.architectureGraphSvg {
+  width: 100%;
+  height: auto;
+  min-height: 320px;
+  display: block;
+}
+
+.neuralArchitectureCinema {
+  display: grid;
+  gap: 16px;
+}
+
+.neuralArchitectureToolbar {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.neuralArchitectureLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.semanticLegend {
+  justify-content: flex-start;
+}
+
+.architectureViewPill {
+  border: 1px solid rgba(245,239,225,.1);
+  border-radius: 999px;
+  padding: 10px 12px;
+  background: rgba(245,239,225,.04);
+  color: var(--muted);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.architectureViewPill-active {
+  border-color: rgba(255,90,31,.4);
+  background: rgba(255,90,31,.16);
+  color: var(--paper);
+}
+
+.neuralArchitectureLegend span,
+.actionPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(245,239,225,.1);
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: rgba(245,239,225,.04);
+  color: var(--muted);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.neuralArchitectureLegend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  display: inline-block;
+}
+
+.actionPill {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.actionPill strong {
+  color: var(--paper);
+  font: 700 11px/1 var(--font-mono);
+}
+
+.actionPill-warm {
+  border-color: rgba(255,184,77,.25);
+}
+
+.actionPill-cool {
+  border-color: rgba(121,242,255,.22);
+}
+
+.timelineButton {
+  border: 1px solid rgba(255,90,31,.32);
+  border-radius: 999px;
+  padding: 12px 16px;
+  background: rgba(255,90,31,.12);
+  color: var(--paper);
+  font: 700 11px/1 var(--font-mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.timelineRangeLabel {
+  min-width: 260px;
+  display: grid;
+  gap: 10px;
+}
+
+.architectureZoomLabel {
+  min-width: 160px;
+}
+
+.timelineRangeLabel span {
+  color: var(--faint);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.timelineRangeLabel input {
+  width: 100%;
+}
+
+.neuralArchitectureViewport {
+  overflow: auto;
+  border: 1px solid rgba(245,239,225,.1);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(255,90,31,.12), transparent 28%),
+    radial-gradient(circle at 78% 84%, rgba(121,242,255,.12), transparent 30%),
+    linear-gradient(180deg, rgba(5,8,12,.94), rgba(7,11,18,.88));
+}
+
+.neuralArchitectureSvg {
+  width: 100%;
+  min-width: 1220px;
+  height: auto;
+  display: block;
+}
+
+.neuralArchitectureEdge {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.neuralArchitectureNode {
+  cursor: pointer;
+}
+
+.neuralArchitectureNodeType,
+.neuralArchitectureNodeBadge,
+.neuralArchitectureNodeShape,
+.neuralArchitectureLaneLabel {
+  fill: var(--faint);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.neuralArchitectureLaneLabel {
+  fill: rgba(245,239,225,.6);
+  letter-spacing: .16em;
+}
+
+.neuralArchitectureNodeLabel {
+  fill: var(--paper);
+  font: 700 13px/1.2 var(--font-sans);
+}
+
+.neuralArchitectureNodeRole {
+  fill: var(--muted);
+  font: 11px/1.25 var(--font-sans);
+}
+
+.neuralArchitectureDetails {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  border: 1px solid rgba(245,239,225,.1);
+  border-radius: 18px;
+  padding: 16px 18px;
+  background: rgba(245,239,225,.04);
+}
+
+.neuralArchitectureDetails h3 {
+  margin-bottom: 6px;
+}
+
+.neuralArchitectureDetailGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  gap: 10px;
+  flex: 1 1 540px;
+}
+
+.neuralArchitectureDetailMetric {
+  min-width: 0;
+  border: 1px solid rgba(245,239,225,.08);
+  border-radius: 14px;
+  padding: 12px;
+  background: rgba(0,0,0,.18);
+}
+
+.neuralArchitectureDetailMetric span {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--faint);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.neuralArchitectureDetailMetric strong {
+  display: block;
+  color: var(--paper);
+  font: 600 .98rem/1.2 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.architectureEdge {
+  fill: none;
+  opacity: .92;
+}
+
+.architectureNodeType,
+.architectureNodeBadge,
+.architectureNodeShape {
+  fill: var(--muted);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.architectureNodeLabel {
+  fill: var(--paper);
+  font: 700 13px/1.2 var(--font-sans);
+}
+
+.architectureNodeRole {
+  fill: var(--faint);
+  font: 11px/1.2 var(--font-sans);
+}
+
+.physicsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .93rem;
+}
+
+.physicsTable th,
+.physicsTable td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(245,239,225,.08);
+  text-align: left;
+  vertical-align: top;
+}
+
+.physicsTable th {
+  color: var(--faint);
+  font: 700 11px/1.2 var(--font-mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.tableWrap {
+  overflow: auto;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pageFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -20% 0; }
+}
+
+@keyframes cursorPulse {
+  0%, 48% { opacity: 1; }
+  49%, 100% { opacity: 0; }
+}
+
 @media (max-width: 1080px) {
   .hero, .twoColumn { grid-template-columns: 1fr; }
   .hero { min-height: auto; }
   .ledgerGrid, .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .comparisonGrid, .threeColumn { grid-template-columns: 1fr; }
+  .comparisonToolbar, .compactPhysicsFormGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .physicsMetricGrid, .physicsCardGrid, .physicsLauncherGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overviewGuidanceGrid, .quickActionGrid { grid-template-columns: 1fr; }
   .observatoryGrid, .threeMiniColumns, .hybridLayout, .agentPanelGrid, .modelRegistryGrid, .testResultGrid, .evalWorkbenchGrid, .evalWorkbenchGrid.twoUp { grid-template-columns: 1fr; }
   .modelTestConsole { align-items: flex-start; flex-direction: column; }
+  main, .suiteMain { padding-top: 122px; }
 }
 
 @media (max-width: 720px) {
-  main { width: min(100% - 20px, 1440px); padding-top: 14px; }
+  main, .suiteMain { width: min(100% - 20px, 1440px); padding-top: 132px; }
   .topNav { justify-content: flex-start; border-radius: 20px; }
   .heroCopy, .heroInstrument, .panel { border-radius: 20px; }
-  .heroCopy { padding: 28px; min-height: 520px; }
+  .heroCopy { padding: 28px; min-height: 420px; }
   .panelHeader { display: grid; }
   .ledgerGrid, .metricGrid, .streamGrid, .chartGrid, .observatoryGrid, .modelMetricGrid, .evalDashboardMetrics { grid-template-columns: 1fr; }
+  .physicsMetricGrid, .physicsCardGrid, .comparisonGrid, .comparisonGridSecondary, .physicsLauncherGrid, .comparisonToolbar, .physicsFormGrid, .compactPhysicsFormGrid { grid-template-columns: 1fr; }
   .evalControl { grid-template-columns: 1fr; }
+  .launcherGrid { grid-template-columns: 1fr; }
+  .launcherTextControl { grid-column: auto; }
   .evalControl strong { text-align: left; }
   .probabilityRow { grid-template-columns: 1fr; }
   h1 {
     font-size: clamp(2.65rem, 12.5vw, 3.85rem);
     line-height: .94;
     letter-spacing: -0.05em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  main, .suiteMain, .panel, .topNav a, .ledgerCard, .streamGrid article, .chartGrid article, .evalButtonRow button, .probabilityTrack i, .shimmerBlock, .streamingCursor {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+.appShell {
+  position: relative;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+.appShellGlow {
+  position: fixed;
+  width: 40rem;
+  height: 40rem;
+  border-radius: 999px;
+  filter: blur(90px);
+  opacity: .16;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.appShellGlow-left {
+  top: -10rem;
+  left: -12rem;
+  background: radial-gradient(circle, rgba(255,90,31,.5), transparent 62%);
+}
+
+.appShellGlow-right {
+  top: -14rem;
+  right: -10rem;
+  background: radial-gradient(circle, rgba(240,161,91,.42), transparent 60%);
+}
+
+.routeTransitionFrame {
+  position: relative;
+  z-index: 1;
+}
+
+.topNav.appNav {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: min(1480px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border-radius: 26px;
+  background: rgba(15, 15, 14, 0.84);
+}
+
+.appNavBrand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-inline: 4px;
+}
+
+.appNavBrand strong,
+.appNavBrand small {
+  display: block;
+}
+
+.appNavBrand strong {
+  font: 700 12px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.appNavBrand small {
+  margin-top: 4px;
+  color: var(--muted);
+  font: 500 11px/1.2 var(--font-sans);
+}
+
+.appNavMonogram {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,90,31,.32);
+  background: linear-gradient(180deg, rgba(255,90,31,.2), rgba(255,90,31,.08));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+  color: var(--paper);
+  font: 800 12px/1 var(--font-mono);
+  letter-spacing: .12em;
+}
+
+.appNavLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.appNavLink {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 110px;
+  overflow: hidden;
+}
+
+.appNavLink small {
+  color: var(--faint);
+  font: 600 9px/1 var(--font-mono);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+}
+
+.appNavLinkGlow {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,90,31,.18), rgba(255,90,31,.09));
+  border: 1px solid rgba(255,90,31,.26);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.05);
+  z-index: -1;
+}
+
+.pageHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 20px;
+  align-items: end;
+  margin-bottom: 22px;
+  padding: 8px 0 10px;
+}
+
+.pageHeaderBody,
+.pageHeaderRail,
+.pageHeaderActions {
+  min-width: 0;
+}
+
+.pageHeaderRail {
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+
+.pageTitle {
+  margin-bottom: 14px;
+  max-width: 1120px;
+  font: 500 clamp(2.8rem, 5.3vw, 5.8rem)/.92 var(--font-mono);
+}
+
+.pageSubtitle {
+  max-width: 860px;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1rem, 1.25vw, 1.22rem);
+  line-height: 1.68;
+}
+
+.sectionHeader,
+.panelHeader {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.sectionHeaderRail {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 13px;
+  background: rgba(245,239,225,.055);
+  color: var(--paper);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.statusBadge-ok { color: var(--ok); border-color: rgba(127,214,164,.34); background: rgba(127,214,164,.08); }
+.statusBadge-warn { color: var(--amber); border-color: rgba(240,161,91,.38); background: rgba(240,161,91,.09); }
+.statusBadge-danger { color: var(--danger); border-color: rgba(255,116,108,.4); background: rgba(255,116,108,.08); }
+.statusBadge-active { border-color: rgba(255,90,31,.32); background: rgba(255,90,31,.14); }
+
+.statusBadge-pulse::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 rgba(255,90,31,.28);
+  animation: livePulse 1.6s ease-out infinite;
+}
+
+.statusStrip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0 0 24px;
+}
+
+.metricCard {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  background: linear-gradient(180deg, rgba(245,239,225,.08), rgba(245,239,225,.04));
+  box-shadow: 0 20px 70px rgba(0,0,0,.18);
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.metricCard:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+  background: linear-gradient(180deg, rgba(245,239,225,.1), rgba(245,239,225,.05));
+}
+
+.metricCard span {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--faint);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+
+.metricCard strong {
+  display: block;
+  font: 500 clamp(1.2rem, 2vw, 2rem)/1.05 var(--font-mono);
+  letter-spacing: -0.04em;
+}
+
+.metricCard small {
+  display: block;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: .84rem;
+  line-height: 1.45;
+}
+
+.metricCard-ok { border-color: rgba(127,214,164,.24); }
+.metricCard-warn { border-color: rgba(240,161,91,.26); }
+.metricCard-danger { border-color: rgba(255,116,108,.28); }
+
+.missionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(320px, .8fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.missionHeroPanel,
+.missionInstrumentPanel {
+  margin-top: 0;
+}
+
+.missionHeaderRow,
+.slurmMetaRow,
+.streamingMeta,
+.comparisonBadgeRow,
+.tabBannerRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.missionHeaderRow,
+.slurmMetaRow,
+.streamingMeta,
+.comparisonBadgeRow {
+  justify-content: flex-start;
+}
+
+.missionTitle {
+  margin-bottom: 14px;
+  font-size: clamp(1.8rem, 3vw, 3.2rem);
+  line-height: 1.02;
+}
+
+.routeActionLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.workbenchPanel {
+  margin-top: 24px;
+  border-radius: 24px;
+  padding: clamp(24px, 3vw, 38px);
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(245,239,225,0.085), rgba(245,239,225,0.045));
+  box-shadow: 0 24px 90px rgba(0,0,0,0.28);
+  animation: fadeUp 220ms ease both;
+}
+
+.workbenchPanel-secondary { background: rgba(0,0,0,.14); }
+.workbenchPanel-warning { border-color: rgba(240,161,91,.22); }
+.workbenchPanel-interactive { border-color: rgba(255,90,31,.22); }
+
+.panelBody {
+  display: grid;
+  gap: 14px;
+}
+
+.actionButton,
+.actionButton:visited {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 12px 15px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,90,31,.36);
+  background: rgba(255,90,31,.12);
+  color: var(--paper);
+  font: 700 10px/1 var(--font-mono);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease, background 160ms ease, opacity 160ms ease, box-shadow 160ms ease;
+}
+
+.actionButton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(255,90,31,.66);
+  background: rgba(255,90,31,.2);
+  box-shadow: 0 12px 24px rgba(0,0,0,.18);
+}
+
+.actionButton:active:not(:disabled) { transform: translateY(0) scale(.985); }
+.actionButton:disabled { cursor: not-allowed; opacity: .48; }
+.actionButton-secondary { border-color: var(--line); background: rgba(245,239,225,.055); color: var(--paper); }
+.actionButton-secondary:hover:not(:disabled) { border-color: var(--line-strong); background: rgba(245,239,225,.1); }
+.actionButton-ghost { border-color: rgba(245,239,225,.16); background: rgba(0,0,0,.12); }
+.actionButton-danger { border-color: rgba(255,116,108,.38); background: rgba(255,116,108,.11); color: var(--danger); }
+.actionButton-busy::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 900ms linear infinite;
+}
+
+.quickActionCard.actionButton {
+  display: grid;
+  justify-content: start;
+  min-height: unset;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.traceCard,
+.comparisonPanel,
+.visualizationFrame {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  background: rgba(0,0,0,.14);
+}
+
+.comparisonPanel-primary { border-color: rgba(255,90,31,.26); }
+.comparisonPanel-warning { border-color: rgba(240,161,91,.22); }
+
+.visualizationFrameBody {
+  min-height: 280px;
+  border: 1px solid rgba(245,239,225,.08);
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(0,0,0,.18);
+}
+
+.loadingState {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.loadingBar {
+  height: 12px;
+  border-radius: 999px;
+}
+
+.loadingBar.short {
+  width: 56%;
+}
+
+.workbenchCodeBlock {
+  scrollbar-width: thin;
+}
+
+.pathLabel {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.physicsWorkbench .roomTabs,
+.transformerTabs {
+  position: sticky;
+  top: 90px;
+  z-index: 2;
+  backdrop-filter: blur(14px);
+}
+
+.roomTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(12,12,11,.62);
+}
+
+.roomTab,
+.subnavPill {
+  position: relative;
+  overflow: hidden;
+}
+
+.tabIndicatorGlow {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,90,31,.16), rgba(255,90,31,.06));
+  border: 1px solid rgba(255,90,31,.24);
+  z-index: 0;
+}
+
+.roomTab > *,
+.subnavPill > * {
+  position: relative;
+  z-index: 1;
+}
+
+.subnavPill {
+  min-width: 150px;
+}
+
+.subnavPill.active,
+.roomTab.activeRoomTab {
+  border-color: rgba(255,90,31,.36);
+  color: var(--paper);
+}
+
+.tabBanner {
+  padding: 0 0 18px;
+}
+
+.nextTokenHero {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.nextTokenHero .metricTile {
+  margin: 0;
+}
+
+.physicsCardGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.primaryPanel,
+.secondaryPanel,
+.warningPanel,
+.interactivePanel {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 20px;
+  background: rgba(0,0,0,.16);
+}
+
+.primaryPanel { border-color: rgba(255,90,31,.22); }
+.warningPanel { border-color: rgba(240,161,91,.22); }
+.interactivePanel { border-color: rgba(245,239,225,.18); }
+
+.physicsTable td,
+.physicsTable th {
+  white-space: nowrap;
+}
+
+.tableActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tableActions button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 10px;
+  background: rgba(245,239,225,.05);
+  color: var(--paper);
+  font: 700 9px/1 var(--font-mono);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.tableActions button:hover:not(:disabled) {
+  border-color: var(--line-strong);
+}
+
+.workbenchEmptyState {
+  border-style: solid;
+  background: rgba(245,239,225,.03);
+}
+
+.errorState {
+  border-color: rgba(255,116,108,.26);
+}
+
+@keyframes livePulse {
+  0% { box-shadow: 0 0 0 0 rgba(255,90,31,.28); }
+  70% { box-shadow: 0 0 0 10px rgba(255,90,31,0); }
+  100% { box-shadow: 0 0 0 0 rgba(255,90,31,0); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 1180px) {
+  .topNav.appNav {
+    grid-template-columns: 1fr;
+    justify-items: stretch;
+  }
+
+  .appNavBrand,
+  .appNavLinks {
+    justify-content: center;
+  }
+
+  .pageHeader,
+  .missionGrid,
+  .statusStrip,
+  .physicsCardGrid,
+  .nextTokenHero {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .topNav.appNav {
+    width: calc(100vw - 18px);
+    padding: 10px;
+  }
+
+  .appNavLink {
+    min-width: 0;
+  }
+
+  .appNavLinks {
+    justify-content: stretch;
+  }
+
+  .pageHeader {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .pageHeaderRail {
+    justify-items: start;
+  }
+
+  .roomTabs,
+  .subnavPills {
+    top: 104px;
   }
 }

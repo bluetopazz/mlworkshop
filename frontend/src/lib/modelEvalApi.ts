@@ -5,7 +5,14 @@ import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 
-export const repoRoot = path.resolve(process.cwd(), "..");
+function resolveRepoRoot() {
+  const cwd = process.cwd();
+  return fs.existsSync(path.join(cwd, "scripts", "model_eval_cli.py"))
+    ? cwd
+    : path.resolve(cwd, "..");
+}
+
+export const repoRoot = resolveRepoRoot();
 
 function parseJsonFromStdout(stdout: string | undefined) {
   if (!stdout) return null;
@@ -26,7 +33,7 @@ function parseJsonFromStdout(stdout: string | undefined) {
 }
 
 export async function runModelEvalAction(action: string, payload: Record<string, unknown> = {}) {
-  const python = process.env.MLWORKSHOP_PYTHON ?? "/opt/anaconda3/bin/python";
+  const python = process.env.MLWORKSHOP_PYTHON ?? "python3";
   const requestDir = path.join(repoRoot, "artifacts", "eval_runs", "requests");
   fs.mkdirSync(requestDir, { recursive: true });
   const requestPath = path.join(requestDir, `${Date.now()}-${Math.random().toString(16).slice(2)}.json`);

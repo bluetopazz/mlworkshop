@@ -82,11 +82,14 @@ def test_eval_result_save_and_load_round_trip(tmp_path: Path) -> None:
 
     saved = save_eval_result(tmp_path, record)
     loaded = list_eval_results(tmp_path)
+    trace_dir = tmp_path / "artifacts" / "eval_runs" / "next_token"
 
     assert saved["status"] == "saved"
     assert loaded["status"] == "ok"
     assert loaded["results"][0]["prompt"] == "A dog says"
     assert loaded["results"][0]["top_tokens"][0]["decoded"] == " bark"
+    assert trace_dir.exists() is True
+    assert any(trace_dir.iterdir())
 
 
 def test_sentence_heuristics_detects_basic_termination_and_loop() -> None:
@@ -95,4 +98,6 @@ def test_sentence_heuristics_detects_basic_termination_and_loop() -> None:
 
     assert good["ends_with_punctuation"] is True
     assert good["minimum_length"] is True
+    assert good["coherence"] == "coherent"
     assert loop["repeated_token_loop"] is True
+    assert loop["degeneration_warning"] is True

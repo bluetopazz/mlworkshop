@@ -13,7 +13,7 @@ if str(ROOT) not in sys.path:
 
 import torch
 
-from mlworkshop_intel.model_artifacts import build_model_artifact_summary
+from mlworkshop_intel.model_artifacts import build_model_artifact_summary, resolve_runtime_artifacts
 from transformer_lab.modeling import ModelConfig, ResearchTransformer
 
 
@@ -37,12 +37,24 @@ def _tokenizer_status(repo_root: Path) -> tuple[str, list[str]]:
     return artifact.tokenizer_status, artifact.tokenizer_candidates
 
 
+def _load_sentencepiece_processor(model_path: Path):
+    import sentencepiece as spm
+
+    processor = spm.SentencePieceProcessor()
+    processor.load(str(model_path))
+    return processor
+
+
 def run_smoke_test(repo_root: Path, checkpoint_path: Path, batch_size: int, seq_len: int) -> dict[str, Any]:
     started = time.time()
+    runtime = resolve_runtime_artifacts(repo_root)
     report: dict[str, Any] = {
         "status": "unknown",
         "started_at_unix": started,
         "checkpoint_path": str(checkpoint_path.relative_to(repo_root) if checkpoint_path.is_relative_to(repo_root) else checkpoint_path),
+        "resolved_tokenizer_model_path": str(runtime["tokenizer_model_path"].relative_to(repo_root) if runtime["tokenizer_model_path"] and runtime["tokenizer_model_path"].is_relative_to(repo_root) else runtime["tokenizer_model_path"]) if runtime["tokenizer_model_path"] else None,
+        "resolved_tokenizer_vocab_path": str(runtime["tokenizer_vocab_path"].relative_to(repo_root) if runtime["tokenizer_vocab_path"] and runtime["tokenizer_vocab_path"].is_relative_to(repo_root) else runtime["tokenizer_vocab_path"]) if runtime["tokenizer_vocab_path"] else None,
+        "resolved_tokenizer_metadata_path": str(runtime["tokenizer_metadata_path"].relative_to(repo_root) if runtime["tokenizer_metadata_path"] and runtime["tokenizer_metadata_path"].is_relative_to(repo_root) else runtime["tokenizer_metadata_path"]) if runtime["tokenizer_metadata_path"] else None,
         "batch_size": int(batch_size),
         "seq_len": int(seq_len),
         "warnings": [],
@@ -123,6 +135,32 @@ def run_smoke_test(repo_root: Path, checkpoint_path: Path, batch_size: int, seq_
             "reason": None if tokenizer_status == "present" else "Exact SentencePiece tokenizer is missing.",
         },
     }
+    tokenizer_model_path = runtime["tokenizer_model_path"]
+    if tokenizer_status == "present" and tokenizer_model_path is not None and tokenizer_model_path.exists():
+        try:
+            processor = _load_sentencepiece_processor(tokenizer_model_path)
+            prompt = "The scientist opened the notebook and"
+            token_ids = list(processor.encode(prompt, out_type=int))
+            decoded = str(processor.decode(token_ids))
+            vocab_size = int(processor.get_piece_size())
+            tests["tokenizer_encode_decode"] = {
+                "ok": bool(token_ids) and bool(decoded.strip()),
+                "token_count": len(token_ids),
+                "decoded_preview": decoded[:160],
+                "vocab_size": vocab_size,
+                "bos_id": int(processor.bos_id()),
+                "eos_id": int(processor.eos_id()),
+                "pad_id": int(processor.pad_id()),
+                "unk_id": int(processor.unk_id()),
+                "matches_model_vocab": vocab_size == int(cfg.vocab_size),
+            }
+            tests["text_prompt_eval"] = {
+                "ok": vocab_size == int(cfg.vocab_size) and bool(decoded.strip()),
+                "status": "ready" if vocab_size == int(cfg.vocab_size) else "blocked",
+                "reason": None if vocab_size == int(cfg.vocab_size) else "Tokenizer vocab size does not match model embeddings.",
+            }
+        except Exception as exc:
+            report["warnings"].append(f"Tokenizer smoke test could not run: {exc}")
     report["tests"] = tests
     report["status"] = "passed" if not report["errors"] else "failed"
     report["finished_at_unix"] = time.time()

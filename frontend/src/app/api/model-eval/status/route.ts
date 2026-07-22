@@ -1,8 +1,8 @@
-import { runModelEvalAction } from "@/lib/modelEvalApi";
+import { getStatusPayload } from "@/lib/modelEvalGateway";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const payload = await runModelEvalAction("status");
-  return Response.json(payload, { status: payload.ok ? 200 : 500 });
+  const payload = await getStatusPayload();
+  return Response.json(payload, { status: 200 });
 }

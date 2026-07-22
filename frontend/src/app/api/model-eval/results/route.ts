@@ -1,14 +1,14 @@
-import { runModelEvalAction } from "@/lib/modelEvalApi";
+import { getResultsPayload, runEvalRouteAction } from "@/lib/modelEvalGateway";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const payload = await runModelEvalAction("list", { limit: 80 });
-  return Response.json(payload, { status: payload.ok ? 200 : 500 });
+  const payload = await getResultsPayload();
+  return Response.json(payload, { status: 200 });
 }
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => ({}));
-  const payload = await runModelEvalAction("save", body);
+  const payload = await runEvalRouteAction("save", body);
   return Response.json(payload, { status: payload.ok ? 200 : 500 });
 }
