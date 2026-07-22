@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mlworkshop.dev/contracts/run-manifest.schema.json",
+  "title": "ML Workshop run manifest",
+  "type": "object",
+  "required": ["run_id", "project", "experiment_id", "git_commit", "dataset_ids", "seed", "status", "scheduler"],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "project": {"type": "string", "minLength": 1},
+    "experiment_id": {"type": "string", "minLength": 1},
+    "git_commit": {"type": "string", "minLength": 7},
+    "dataset_ids": {"type": "array", "items": {"type": "string"}},
+    "seed": {"type": "integer"},
+    "status": {"enum": ["queued", "running", "checkpointed", "completed", "failed"]},
+    "scheduler": {"type": "object"},
+    "parent_checkpoint_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+  }
+}

@@ -1,4 +1,5 @@
 import { cancelJob, listSlurmTemplates, queryJobStatus, readJobLogs, renderJobTemplate, submitJobTemplate } from "@/lib/slurmJobs";
+import { authorizeLocalMutation } from "@/lib/localMutation";
 
 export const dynamic = "force-dynamic";
 
@@ -7,6 +8,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const denied = authorizeLocalMutation(request);
+  if (denied) return denied;
   const body = await request.json().catch(() => ({}));
   const action = typeof body.action === "string" ? body.action : "";
   const templateId = typeof body.templateId === "string" ? body.templateId : "";

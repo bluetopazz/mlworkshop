@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getModelTestPayload } from "@/lib/modelEvalGateway";
+import { authorizeLocalMutation } from "@/lib/localMutation";
 
 const execFileAsync = promisify(execFile);
 
@@ -49,7 +50,9 @@ function normalizeSmokeTest(raw: unknown) {
   };
 }
 
-export async function POST() {
+export async function POST(request: Request) {
+  const denied = authorizeLocalMutation(request);
+  if (denied) return denied;
   const fallback = await getModelTestPayload();
   if (fallback) {
     return Response.json(fallback, { status: fallback.ok ? 200 : 500 });
