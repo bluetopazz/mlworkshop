@@ -68,5 +68,7 @@ remain the implementation sources of truth.
 The public umbrella preserves historical implementation and public-safe
 evidence. New split implementation repositories remain private while source
 licenses, data provenance, claims, and reproducibility are audited. Checkpoints,
-datasets, credentials, raw cluster paths, and private operational controls are
-not published.
+datasets, credentials, and private operational controls are not published.
+Historical Slurm files may retain cluster-specific user paths and node settings;
+those values are disclosed as non-portable environment context, not reusable
+credentials or deployment configuration.
